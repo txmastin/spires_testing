@@ -21,6 +21,7 @@ results/
   revision/     the run behind every timing and accuracy in the revised manuscript
   submitted/    the run behind the submitted manuscript
   *.json        verification, deployability, plasticity and topology results
+hardware/       recordings and analysis behind the hardware-in-the-loop results
 Makefile        builds the C runners against a SPIRES checkout
 run_revision_overnight.sh   the full revision run (about 6 h)
 ```
@@ -116,6 +117,36 @@ here. Place them under `data/` and run the preparation scripts:
 - Free Spoken Digit Dataset (FSDD),
   <https://github.com/Jakobovski/free-spoken-digit-dataset>:
   `data/fsdd/recordings/`, then `python src/bench/prep_fsdd.py`
+
+## Hardware-in-the-loop recordings
+
+`hardware/data/` holds the recordings behind the hardware-in-the-loop results,
+xz-compressed; NumPy and the scripts below read them as they are.
+
+| File | Contents | Used for |
+|---|---|---|
+| `day4b_live_600s.csv.xz` | 600 s run, device output feeding the reservoir | Fig. 4, live |
+| `day4b_mute.csv.xz` | 600 s run, afferent column zeroed | Fig. 4, muted |
+| `CaptureA_FullBand40sec.csv.xz` | oscilloscope capture of the ladder's step response (Tektronix MSO24, 10 µs sampling) | fractional order α |
+| `CaptureA_FullBand80sec.csv.xz` | second, longer capture of the same | fractional order α |
+
+The two runs have one row per 1 ms reservoir step: `step`, `hw_spike` (0/1),
+`soft_spikes` (software spikes in that step) and `trace`.
+
+```sh
+cd hardware
+python plot_sta.py data/day4b_live_600s.csv.xz data/day4b_mute.csv.xz Figure4.pdf
+python sta_bootstrap.py data/day4b_live_600s.csv.xz data/day4b_mute.csv.xz
+python alpha_windows.py data/CaptureA_FullBand40sec.csv.xz \
+    data/CaptureA_FullBand80sec.csv.xz --band 0.1 3
+```
+
+`plot_sta.py` draws Fig. 4. `sta_bootstrap.py` gives the integrated 0–6 ms
+excess with its 10 s block-bootstrap error (+0.372 ± 0.06 live, −0.006 ± 0.03
+muted; the last digit varies with `--seed`). `alpha_windows.py` fits α over the
+0.1–3 s window used in the manuscript (0.509 baseline-subtracted, 0.526
+droop-corrected, for both captures) and sweeps the fit window inside and
+outside the ladder's constant-phase band.
 
 ## License
 
